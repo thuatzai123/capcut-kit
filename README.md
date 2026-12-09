@@ -26,7 +26,26 @@ Of these, 6,082 are flagged VIP in CapCut's own catalogue. The flag is preserved
 
 ## Download
 
-The archives are too big to sit in git, so they live as release assets. One tar per kind, split where a kind crosses the 2 GB asset limit.
+Every archive is in this repo, one file per effect, under `packed/<kind>/`. Take a single one without cloning:
+
+```bash
+curl -O https://raw.githubusercontent.com/thuatzai123/capcut-kit/main/packed/filter/3d-extrude.zip
+curl -O https://raw.githubusercontent.com/thuatzai123/capcut-kit/main/packed/animation/3d-panel-flip.zip
+curl -O https://raw.githubusercontent.com/thuatzai123/capcut-kit/main/packed/material/abby-in-a-bedroom.zip
+```
+
+The pattern is `packed/<kind>/<slug>.zip`, and every slug is listed in the catalogue.
+
+A full clone means 13,427 files and about 7.3 GB. If you only want a handful, use the raw URL, or a sparse checkout:
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/thuatzai123/capcut-kit
+cd capcut-kit && git sparse-checkout set packed/filter index
+```
+
+### Whole kinds at once
+
+[Releases v1.0](https://github.com/thuatzai123/capcut-kit/releases/tag/v1.0) carries the same content as single tars, for when you want everything of one kind in one download:
 
 | asset | contents | size |
 | --- | --- | ---: |
@@ -40,13 +59,11 @@ The archives are too big to sit in git, so they live as release assets. One tar 
 | `cache.tar` | local cache bundles | 0.16 GB |
 | `tools.tar` | tool bundles | 0.03 GB |
 
-Grab them from [Releases v1.0](https://github.com/thuatzai123/capcut-kit/releases/tag/v1.0) and extract:
-
 ```bash
 tar -xf filter.tar
 ```
 
-Each archive contains flat `.zip` files, one per effect, named after the effect:
+Each tar extracts to the same flat `.zip` files:
 
 ```
 filter/3d-extrude.zip
@@ -132,6 +149,8 @@ Nothing here patches the client. The packs come from the client's own cache and 
 The client unlock (the proxy that flips the entitlement flags) is not part of this repo. The library is the deliverable; the unlock is a separate thing that touches how the client behaves and is not needed to use any of these files.
 
 ## Caveats
+
+This repo is heavy on purpose. 13,427 files, 7.3 GB. Clone it only when you want all of it, otherwise use the raw URLs above.
 
 Names are CapCut's, not mine. Some are generic (`Curve`, `Head`, `Neck`), some are asset ids in camel case.
 
