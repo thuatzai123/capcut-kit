@@ -1,158 +1,142 @@
-# capcut-kit
+# CapCut effect and tool library
 
-CapCut's desktop client decides whether you may touch an effect by reading a flag in JSON it has already downloaded. This kit sits on the machine, flips that flag while the response is in flight, and then pulls the entire material catalogue onto disk so you can finally see what is in there.
+Every editing effect, filter, transition, text animation, caption template and tool bundle that CapCut Desktop ships, pulled out of the client's own cache and repacked into one archive per item.
 
-Three small tools. No binaries patched, no memory written, nothing installed for the harvester.
+13,427 archives. 7.34 GB. Names are searchable, VIP flags are kept, and the full catalogue is in this repo as plain text so you can look things up without downloading anything.
 
-```
-unlock/   MITM response rewriter (Python + mitmproxy)
-harvest/  catalogue + pack downloader (PowerShell, zero dependencies)
-          read-only SQLite reader for CapCut's own HTTP cache
-package/  prunes the junk, re-zips every effect under a short name, builds an index
-```
+![harvesting the catalogue](assets/harvest.gif)
 
-## Why
+![packing the archives](assets/package.gif)
 
-The interesting part is not the unlock. It is that the client caches the whole material catalogue locally, in a plain SQLite file, and never expects anyone to read it. `Read-RpDb.ps1` does, with no SQLite driver, no Python and no writes.
+## What is inside
 
-## How the unlock works
+| kind | packs | size | what it is |
+| --- | ---: | ---: | --- |
+| font | 6,105 | 2.13 GB | the font library, including the Pro-only faces |
+| subtitle-template | 1,962 | 0.67 GB | caption and subtitle templates |
+| text-animation | 1,451 | 1.54 GB | text in/out/loop animations |
+| material | 1,137 | 1.68 GB | stickers, overlays, general material |
+| filter | 1,490 | 0.26 GB | colour filters and body reshape filters |
+| animation | 1,075 | 0.88 GB | video and element animations |
+| cache | 203 | 0.16 GB | bundles already unpacked in the local effect cache |
+| tools | 4 | 0.03 GB | LUT, mix mode, font, face reshape and adjust bundles |
+| **total** | **13,427** | **7.35 GB** | |
 
-The entitlement gate lives in `common_attr.extra`. That field is a JSON **string** nested inside the response JSON, so a naive search-and-replace misses it. The addon parses it, walks it, and normalises the flags there too.
+Of these, 6,082 are flagged VIP in CapCut's own catalogue. The flag is preserved in the index so you can tell them apart.
 
-Roughly what gets forced open:
+## Download
 
-| field | becomes |
-| --- | --- |
-| `is_vip`, `is_business`, `is_commerce`, `is_pay`, `vip_only`, `is_pro` | `false` |
-| `is_free`, `has_right`, `is_owned` | `true` |
-| `paid_type`, `pay_type`, `price` | `0` |
+The archives are too big to sit in git, so they live as release assets. One tar per kind, split where a kind crosses the 2 GB asset limit.
 
-Everything else passes through untouched. If a future release renames a flag, that field simply keeps its server value and the client behaves as before. The field tables at the top of `capcut_unlock.py` are the only place to edit.
+| asset | contents | size |
+| --- | --- | ---: |
+| `font-part1.tar` | first half of the font library | 1.07 GB |
+| `font-part2.tar` | second half | 1.07 GB |
+| `material.tar` | materials and stickers | 1.68 GB |
+| `text-animation.tar` | text animations | 1.54 GB |
+| `animation.tar` | element animations | 0.88 GB |
+| `subtitle-template.tar` | caption templates | 0.67 GB |
+| `filter.tar` | filters | 0.26 GB |
+| `cache.tar` | local cache bundles | 0.16 GB |
+| `tools.tar` | tool bundles | 0.03 GB |
 
-Turn the proxy off and the client is byte for byte what it was.
+Grab them from the Releases page and extract:
 
-## How the harvest works
-
-The client caches API responses in
-
-```
-%LOCALAPPDATA%\CapCut\User Data\Cache\ressdk_db\<ns>\rp.db   (+ rp.db-wal)
-```
-
-That is a normal SQLite file with a `http_cache` table, one row per fetched URL, the full JSON body in a column. The WAL next to it is often larger than the database itself, so ignoring it loses most of the data.
-
-`Read-RpDb.ps1` reads the format directly:
-
-- 100 byte header, page size, reserved bytes, text encoding
-- page 1 holds `sqlite_master` and starts at byte 100, not byte 0
-- B-tree walking for leaf and interior pages
-- overflow page chains for payloads that do not fit in a page
-- varints are **big-endian** 7-bit groups
-- WAL frames overlaid on top of the main file, last frame wins
-
-## One run, real numbers
-
-```
-catalogue          13,223 effects   (6,082 VIP, 4,240 free)
-downloaded         13,220 packs
-three failures     records with an empty name, nothing to call them
+```bash
+tar -xf filter.tar
 ```
 
-By kind, after packaging:
+Each archive contains flat `.zip` files, one per effect, named after the effect:
 
 ```
-font                6105    2.13 GB
-subtitle-template   1962    0.67 GB
-text-animation      1451    1.54 GB
-material            1137    1.68 GB
-filter              1490    0.26 GB
-animation           1075    0.88 GB
+filter/3d-extrude.zip
+filter/90s-vogue.zip
+animation/3d-panel-flip.zip
+text-animation/2-plus-1.zip
 ```
 
-14.97 GB of raw sources became 7.35 GB of archives. Every pack still there, one file each.
+## The catalogue
 
-## Running it
-
-Unlock on Windows:
-
-```powershell
-cd unlock
-.\Install-Unlock.ps1 -Setup -TrustCert -ProxyOn
-.\Install-Unlock.ps1 -Run          # leave it running
-# open CapCut, browse the Effects / Filters / Transitions / Captions panels
-.\Install-Unlock.ps1 -ProxyOff
-```
-
-Harvest:
-
-```powershell
-cd harvest
-.\CapCut-Harvest.ps1 -SelfTest              # check the cache reader finds rp.db
-.\CapCut-Harvest.ps1 -Source Cache          # mirror packs already unpacked on disk
-.\CapCut-Harvest.ps1 -Source RpDb           # build the catalogue from the SQLite cache
-.\CapCut-Harvest.ps1 -FromCatalog -Download # pull every pack (resumable)
-```
-
-Package:
-
-```powershell
-.\CapCut-Package.ps1 -DryRun
-.\CapCut-Package.ps1 -Source All -ReplaceOriginals
-```
-
-`-ReplaceOriginals` deletes the source tree, but only after the archive count matches the index count and nothing was skipped. If anything is off it prints `HOLDING` and deletes nothing.
-
-## Naming
-
-Effects get a short slug from their display name.
+You do not need to download anything to search it.
 
 ```
-Straight shoulders  ->  filter/straight-shoulders.zip
-3D Panel Flip       ->  animation/3d-panel-flip.zip
+index/catalog.json        every record: slug, name, kind, panel, category, vip, id, file, bytes
+index/CATALOG.md          same thing as a markdown list, one line per effect
+index/<kind>.tsv          one tab separated file per kind
 ```
 
-Diacritics fold. Names that fold to nothing, like pure CJK, fall back to `e-<last8ofID>` and keep their real name in the index. Duplicates get `-2`, `-3`.
-
-Then the index, which is the part worth having:
+Columns in the TSV files:
 
 ```
-packed/index-<kind>.tsv    slug, name, panel, category, vip, id, file, bytes
-packed/_index.json         same thing, machine readable
-packed/_INDEX.md           - **straight-shoulders** - Straight shoulders [VIP]
+slug    name    panel    category    vip    id    file    bytes
 ```
 
-## What it does not do
+So finding something is a grep:
 
-It does not patch CapCut, so it survives updates but also depends on the flag names staying put.
+```bash
+grep -i "glow" index/filter.tsv
+grep -i "3d" index/animation.tsv
+```
 
-It cannot sign requests itself. The `X-Gorgon` signature is generated by the client, so the harvester rides on signatures CapCut already made. That is why browsing the panels with the proxy on matters: it warms the catalogue.
+or, from an agent:
 
-The `item_urls` are signed and time limited. Download a batch, use it, re-run to refresh when they expire.
+```
+read index/catalog.json, filter kind == "filter" and name contains "vintage"
+```
 
-Mobile is not covered. Only the desktop Resource-SDK cache is read.
+## Using a pack
 
-It does not redistribute anything. The repo is the tooling, and the harvested material stays on your machine.
+An effect archive is the resource bundle exactly as CapCut stores it. Unzip it and you get:
 
-## Things that bit me
+```
+config.json                  effect parameters and the panel entry
+AmazingFeature/
+    main.scene               the composition
+    lua/                     behaviour scripts
+    xshader/                 GLSL / Metal shaders
+    material/, mesh/, rt/    render assets
+    image/                   textures
+```
 
-Worth writing down because they cost time.
+For filters and body effects it is instead a shader and LUT bundle:
 
-**Page 1 is not where you think.** For page 1 the B-tree header sits at offset 100, because the 100 byte file header comes first. Reading byte 0 as the page type returns `0x53`, the `S` of `SQLite format 3`, and the walk finds zero rows.
+```
+algorithmConfig.json
+config.json
+AmazingFeature/xshader/*.frag
+AmazingFeature/material/*.material
+```
 
-**Varints are big-endian.** SQLite stores 7-bit groups most significant first. A little-endian reader works perfectly for every value under 128, which is most of them, so the bug hides until a long `CREATE TABLE` statement shows up as mojibake or a byte array.
+CapCut keys its cache by resource id:
 
-**PowerShell 5.1, `@($genericList).Count`.** It throws `Argument types do not match`. Not a null, not an empty array. The same code with `$list.Count` works fine.
+```
+%LOCALAPPDATA%\CapCut\User Data\Cache\effect\<category_id>\<hash>\
+```
 
-**PowerShell 5.1, `@(pipeline | ConvertFrom-Json)`.** Wraps the whole parsed array as a single element, so `Count` is 1 and `foreach` runs once over an array. Assign first, then wrap.
+The `id` column in the catalogue is that resource id. Either drop a bundle back into the matching cache path, or feed the id to a draft builder that references effects by resource id.
 
-**Scripts are read as ANSI.** A UTF-8 script with no BOM and a single em dash inside a string fails to parse on Windows PowerShell 5.1. All three `.ps1` files here are pure ASCII on purpose.
+## How it was built
 
-**The WAL is most of the data.** CapCut writes constantly and checkpoints rarely. Reading only `rp.db` returns empty tables. The 59 MB `rp.db-wal` had 14,338 frames.
+```
+harvest/CapCut-Harvest.ps1    reads CapCut's SQLite cache and downloads every pack
+harvest/CapCut-Package.ps1    prunes the archives, slugs the names, builds the index
+harvest/Read-RpDb.ps1         a dependency free SQLite reader, read only
+```
 
-## Legal
+The sourcing details, the API surface, the record shape and the four SQLite gotchas are written up in [docs/NOTES.md](docs/NOTES.md). Short version: the client caches every material API response in a plain SQLite file next to a 59 MB WAL, and reading both gives you the whole catalogue with names, VIP flags and signed download URLs.
 
-Reads files CapCut already wrote to your own machine, and rewrites responses on your own machine. It does not break any server side check and it does not distribute CapCut assets.
+Nothing here patches the client. The packs come from the client's own cache and from the signed URLs it had already generated.
 
-Saying that does not make it allowed under ByteDance's terms. Their client, their rules. Use your judgment and don't ship the harvested packs to a public repo.
+## What is not here
 
-MIT licensed.
+The client unlock (the proxy that flips the entitlement flags) is not part of this repo. The library is the deliverable; the unlock is a separate thing that touches how the client behaves and is not needed to use any of these files.
+
+## Caveats
+
+Names are CapCut's, not mine. Some are generic (`Curve`, `Head`, `Neck`), some are asset ids in camel case.
+
+Effect packs are ByteDance assets. This repo distributes a copy of what your own installation downloaded. Check your own situation before mirroring it somewhere public.
+
+Some packs reference fonts or models that live outside the pack. Those are in `tools.tar` or in the font library.
+
+MIT covers the scripts in `harvest/` and `docs/`. It does not cover the effect packs.
