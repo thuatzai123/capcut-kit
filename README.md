@@ -43,34 +43,7 @@ git clone --filter=blob:none --sparse https://github.com/thuatzai123/capcut-kit
 cd capcut-kit && git sparse-checkout set packed/filter index
 ```
 
-### Whole kinds at once
-
-[Releases v1.0](https://github.com/thuatzai123/capcut-kit/releases/tag/v1.0) carries the same content as single tars, for when you want everything of one kind in one download:
-
-| asset | contents | size |
-| --- | --- | ---: |
-| `font-part1.tar` | first half of the font library | 1.07 GB |
-| `font-part2.tar` | second half | 1.07 GB |
-| `material.tar` | materials and stickers | 1.68 GB |
-| `text-animation.tar` | text animations | 1.54 GB |
-| `animation.tar` | element animations | 0.88 GB |
-| `subtitle-template.tar` | caption templates | 0.67 GB |
-| `filter.tar` | filters | 0.26 GB |
-| `cache.tar` | local cache bundles | 0.16 GB |
-| `tools.tar` | tool bundles | 0.03 GB |
-
-```bash
-tar -xf filter.tar
-```
-
-Each tar extracts to the same flat `.zip` files:
-
-```
-filter/3d-extrude.zip
-filter/90s-vogue.zip
-animation/3d-panel-flip.zip
-text-animation/2-plus-1.zip
-```
+Swap `filter` for any kind in the table above to pull just that folder.
 
 ## The catalogue
 
@@ -156,6 +129,6 @@ Names are CapCut's, not mine. Some are generic (`Curve`, `Head`, `Neck`), some a
 
 Effect packs are ByteDance assets. This repo distributes a copy of what your own installation downloaded. Check your own situation before mirroring it somewhere public.
 
-Some packs reference fonts or models that live outside the pack. Those are in `tools.tar` or in the font library.
+Some packs reference fonts or models that live outside the pack. Those are in `packed/tools/` or in the font library.
 
 MIT covers the scripts in `harvest/` and `docs/`. It does not cover the effect packs.
