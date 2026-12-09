@@ -40,7 +40,7 @@ The archives are too big to sit in git, so they live as release assets. One tar 
 | `cache.tar` | local cache bundles | 0.16 GB |
 | `tools.tar` | tool bundles | 0.03 GB |
 
-Grab them from the Releases page and extract:
+Grab them from [Releases v1.0](https://github.com/thuatzai123/capcut-kit/releases/tag/v1.0) and extract:
 
 ```bash
 tar -xf filter.tar
