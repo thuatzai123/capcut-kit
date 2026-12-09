@@ -1,10 +1,9 @@
-# harvested material, machine specific
+# harvest output and machine-local state
 effects/
-packed/
 cache-mirror/
 captures/
 
-# generated indexes and logs
+# generated during a harvest run
 _catalog.json
 _manifest.csv
 _download.log
@@ -14,7 +13,6 @@ _package.log
 github.com_*.json
 cookies*.json
 
-# windows noise
 Thumbs.db
 desktop.ini
 .DS_Store
