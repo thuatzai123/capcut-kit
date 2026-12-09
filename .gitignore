@@ -1,0 +1,21 @@
+# harvested material, machine specific
+effects/
+packed/
+cache-mirror/
+captures/
+
+# generated indexes and logs
+_catalog.json
+_manifest.csv
+_download.log
+_package.log
+
+# never commit a browser session export
+github.com_*.json
+cookies*.json
+
+# windows noise
+Thumbs.db
+desktop.ini
+.DS_Store
+__MACOSX/
